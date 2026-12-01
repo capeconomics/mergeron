@@ -394,9 +394,11 @@ class DiversionBoundary:
                 else:
                     weighting_ = None
 
-                upp_agg_kwargs |= {"aggregator": aggregator_, "weighting": weighting_}  # type: ignore[typeddict-item]
+                upp_agg_kwargs["aggregator"] = aggregator_
+                upp_agg_kwargs["weighting"] = weighting_
 
-        _boundary = upp_agg_fn(_diversion_share, self.recapture_rate, **upp_agg_kwargs)  # type: ignore[misc]
+        # pyrefly: ignore[bad-argument-type, open-unpacking, unexpected-keyword]
+        _boundary = upp_agg_fn(_diversion_share, self.recapture_rate, **upp_agg_kwargs)
         object.__setattr__(self, "area", _boundary.area)
         object.__setattr__(self, "coordinates", _boundary.coordinates)
 

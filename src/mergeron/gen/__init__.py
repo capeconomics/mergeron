@@ -261,7 +261,11 @@ def _shr_dp_conv(_v: Sequence[float] | ArrayFloat | None, _i: ShareSpec) -> Arra
             # computed as in Balakrishnan, 2005, p. 25
             return DEFAULT_DIR_COND_DIST_PARMS
         else:
-            fc_max = 1 + len(_i.firm_counts_weights)  # type: ignore[arg-type]
+            fc_max = (
+                1 + len(_i.firm_counts_weights)
+                if _i.firm_counts_weights is not None
+                else 0
+            )
 
             match _i.distribution:
                 case SHRDistribution.DIR_FLAT | SHRDistribution.DIR_FLAT_CONSTR:
@@ -276,8 +280,7 @@ def _shr_dp_conv(_v: Sequence[float] | ArrayFloat | None, _i: ShareSpec) -> Arra
                     raise ValueError(
                         f"Unsupported distribution for market share generation, {_i.distribution!r}"
                     )
-    # pyrefly: ignore[implicit-any-type-argument]
-    elif isinstance(_v, Sequence | np.ndarray):
+    elif isinstance(_v, Sequence[float] | np.ndarray):
         retval = np.asarray(_v, float)
     else:
         raise ValueError(
@@ -322,7 +325,7 @@ class ShareSpec:
     firm_counts_weights: ArrayFloat | None = field(
         kw_only=True,
         eq=cmp_using(eq=np.array_equal),
-        converter=Converter(_fcounts_weights_conv, takes_self=True),  # type: ignore
+        converter=Converter(_fcounts_weights_conv, takes_self=True),
     )
     """Relative or absolute frequencies of pre-merger firm counts
 
@@ -348,7 +351,7 @@ class ShareSpec:
 
     parameters: ArrayFloat | ArrayDouble = field(
         kw_only=True,
-        converter=Converter(_shr_dp_conv, takes_self=True),  # type: ignore
+        converter=Converter(_shr_dp_conv, takes_self=True),
         eq=cmp_using(eq=np.array_equal),
     )
     """Parameters for tailoring market-share distribution
@@ -533,7 +536,7 @@ class PCMSpec:
                 else np.array_equal(_i, _j)
             )
         ),
-        converter=Converter(_pcm_parms_conv, takes_self=True),  # type: ignore
+        converter=Converter(_pcm_parms_conv, takes_self=True),
     )
     """Parameter specification for tailoring PCM distribution
 

@@ -190,7 +190,8 @@ def margin_data_getter(
         ).to_python()
         if xl_wks[8][2] != "Gross Margin":
             raise ValueError("Worksheet does not match expected layout.")
-        row_keys: list[str] = [_c.upper() for _c in xl_wks[8][1:]]  # type: ignore
+        # pyrefly: ignore[missing-attribute]
+        row_keys: list[str] = [_c.upper() for _c in xl_wks[8][1:]]
 
         _u = xl_wks[0][1]
         if not isinstance(_u, dt.date):
@@ -208,14 +209,15 @@ def margin_data_getter(
             if not row_key or row_key.startswith("TOTAL"):
                 continue
             else:
-                xl_row[1] = int(xl_row[1])  # type: ignore
+                # pyrefly: ignore[bad-argument-type]
+                xl_row[1] = int(xl_row[1])
                 margin_dict_annual |= MappingProxyType({
                     row_key: MappingProxyType(
-                        dict(zip(row_keys, xl_row[1:], strict=True))  # type: ignore
+                        dict(zip(row_keys, xl_row[1:], strict=True))
                     )
                 })
 
-    _margin_data: DamodaranMarginData = _mappingproxy_from_mapping(margin_dict)  # type: ignore[no-redef]
+    _margin_data: DamodaranMarginData = _mappingproxy_from_mapping(margin_dict)
     with (
         zipfile.ZipFile(data_archive_path, "w", compression=93) as _yzp,
         _yzp.open(f"{data_archive_path.stem}.yaml", "w") as _yfh,

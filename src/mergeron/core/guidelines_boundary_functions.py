@@ -1,9 +1,9 @@
 """Helper functions for defining and analyzing boundaries for Guidelines standards."""
 
 import decimal
-from collections.abc import Callable
 from types import ModuleType
 from typing import Literal
+from typing import Protocol
 from typing import TypedDict
 
 import matplotlib as mpl
@@ -721,7 +721,9 @@ def lerp[LerpT: (float, MPFloat, ArrayDouble)](
         case _:
             if not 0 < _r < 1:
                 raise ValueError("Specified interpolation weight must lie in [0, 1].")
-            return _x1 + _r * (_x2 - _x1)  # type: ignore[return-value]
+
+            # pyrefly: ignore[bad-return, unsupported-operation]
+            return _x1 + _r * (_x2 - _x1)
 
 
 def round_cust(
@@ -780,6 +782,17 @@ def round_cust(
     return float(_f * (_n / _f).quantize(_e, rounding=rounding_mode))
 
 
+class AxisConfigurator(Protocol):
+    """Callback protocol for :func:`_set_axis_def`.
+
+    See, https://mypy.readthedocs.io/en/stable/protocols.html#callback-protocols
+    """
+
+    def __call__(  # ruff: ignore[undocumented-public-method]
+        self, ax0: mpa.Axes, /, *, mktshare_plot_flag: bool, mktshare_axes_flag: bool
+    ) -> None: ...
+
+
 def boundary_plot(
     _plt: ModuleType,
     /,
@@ -787,7 +800,7 @@ def boundary_plot(
     mktshare_plot_flag: bool = True,
     mktshare_axes_flag: bool = True,
     backend: str | None = "pgf",
-) -> tuple[figure.Figure, Callable[[mpa.Axes, bool, bool], None]]:
+) -> tuple[figure.Figure, AxisConfigurator]:
     """Set up basic figure and axes for plots of safe harbor boundaries.
 
     See, https://matplotlib.org/stable/tutorials/text/pgf.html
@@ -970,4 +983,4 @@ def boundary_plot(
         ax, mktshare_plot_flag=mktshare_plot_flag, mktshare_axes_flag=mktshare_axes_flag
     )
 
-    return fig, _set_axis_def  # type: ignore[return-value]
+    return fig, _set_axis_def

@@ -709,9 +709,9 @@ def _share_correlated_number(
                 nth_firm_price = _sharelator(_nth_firm_share)
 
         case PriceSpec.PRICE_NEG | PriceSpec.COST_NEG:
-            _pricing_array = _sharelator(1 - _market_shares)  # type: ignore
+            _pricing_array = _sharelator(1 - _market_shares)
             if not _share_uni_flag:
-                nth_firm_price = _sharelator(1 - _nth_firm_share)  # type: ignore
+                nth_firm_price = _sharelator(1 - _nth_firm_share)
 
         case PriceSpec.PRICE_RND | PriceSpec.COST_RND:
             ncols = _market_shares.shape[1] + (0 if _share_uni_flag else 1)
@@ -733,7 +733,7 @@ def _share_correlated_number(
     return ArrayDouble(_pricing_array), ArrayDouble(nth_firm_price)
 
 
-def _sharelator(_market_shares: ArrayDouble) -> ArrayDouble:
+def _sharelator(_market_shares: NDArray[np.float64]) -> ArrayDouble:
     return ArrayDouble(np.ceil(_market_shares * 5.0) / 5.0)
 
 

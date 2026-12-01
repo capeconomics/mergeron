@@ -42,7 +42,7 @@ class MGThresholds:
     delta: float = 0.10
     fc: np.uint8 = field(
         default=np.ubyte(6),
-        converter=np.ubyte,  # type: ignore[misc]
+        converter=np.ubyte,
         validator=[validators.gt(np.uint8(0)), validators.instance_of(np.uint8)],
     )
     rec: float = 0.85
@@ -68,14 +68,19 @@ if not FID_WORK_DIR.is_dir():
     FID_WORK_DIR.mkdir(parents=True)
 
 INVDATA_ARCHIVE_PATH = WORK_DIR / mdat.FTC_MERGER_INVESTIGATIONS_DATA.name
-if not INVDATA_ARCHIVE_PATH.is_file():
-    with as_file(mdat.FTC_MERGER_INVESTIGATIONS_DATA) as _fid:
-        shutil.copy2(_fid, INVDATA_ARCHIVE_PATH)
+with as_file(mdat.FTC_MERGER_INVESTIGATIONS_DATA) as _f:
+    if (not INVDATA_ARCHIVE_PATH.is_file()) or (
+        _f.stat().st_mtime > INVDATA_ARCHIVE_PATH.stat().st_mtime
+    ):
+        shutil.copy2(_f, INVDATA_ARCHIVE_PATH)
 
 MGNDATA_ARCHIVE_PATH = WORK_DIR / "damodaran_margin_data_serialized.zip"
-if not MGNDATA_ARCHIVE_PATH.is_file():
-    with as_file(mdat.DAMODARAN_MARGIN_DATA) as _f:
-        shutil.copy2(_f, MGNDATA_ARCHIVE_PATH)
+with as_file(mdat.DAMODARAN_MARGIN_DATA) as _m:
+    if (
+        not MGNDATA_ARCHIVE_PATH.is_file()
+        or _m.stat().st_mtime > MGNDATA_ARCHIVE_PATH.stat().st_atime
+    ):
+        shutil.copy2(_m, MGNDATA_ARCHIVE_PATH)
 
 
 TABLE_TYPES = ("ByHHIandDelta", "ByFirmCount")

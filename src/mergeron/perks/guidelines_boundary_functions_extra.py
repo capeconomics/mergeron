@@ -607,11 +607,10 @@ def _diversion_share_boundary_wtd_avg_autoroot(
     for s_1 in mp.arange(_s_mid - _step_size, 0, -_step_size):
 
         def delta_test(x: MPFloat) -> MPFloat:
-            _de_1: MPFloat = x / (1 - s_1)
-            _de_2: MPFloat = (
-                s_1 / (1 - gbf.lerp(s_1, x, _r_val))
-                if recapture_form == "inside-out"
-                else s_1 / (1 - x)
+            _de_1 = mp.fdiv(x, mp.fsub(1, s_1))
+            _de_2 = mp.fdiv(
+                s_1,
+                1 - (gbf.lerp(s_1, x, _r_val) if recapture_form == "inside-out" else x),
             )
             _w = (
                 mp.fdiv(s_1 if weighting == "cross-product-share" else x, s_1 + x)
@@ -632,7 +631,7 @@ def _diversion_share_boundary_wtd_avg_autoroot(
                     delta_test = gbf.lerp(_de_1, _de_2, _w)
 
             # pyrefly: ignore[no-any-return-implicit]
-            return _delta_star - delta_test
+            return mp.fsub(_delta_star, delta_test)
 
         try:
             s_2 = mp.findroot(

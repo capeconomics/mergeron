@@ -210,7 +210,7 @@ class MultithreadedRNG:
             raise ValueError(f"Specified distribution must be one of, {_rdts}")
 
     parameters: ArrayFloat = field(
-        converter=Converter(_parms_converter, takes_self=True)  # type: ignore
+        converter=Converter(_parms_converter, takes_self=True)
     )
     """Parameters, if any, for tailoring random number generation."""
 

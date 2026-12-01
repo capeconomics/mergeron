@@ -58,11 +58,13 @@ def _parse_tables(
 ) -> None:
     _doc_title = (
         ", ".join(("Horizontal Merger Investigation Data", "Fiscal Years", "1996-2005"))
-        if (_t := _invdata_doc.metadata["/Title"]) == " "  # type: ignore[index]
+        # pyrefly: ignore[unsupported-operation]
+        if (_t := _invdata_doc.metadata["/Title"]) == " "
         else _t
     )
 
-    _data_period = "".join(_DATA_PERIOD_RE.findall(_doc_title)[0])  # type: ignore[arg-type]
+    # pyrefly: ignore[no-matching-overload]
+    _data_period = "".join(_DATA_PERIOD_RE.findall(_doc_title)[0])
     invdata[_data_period] = {}
 
     # pyrefly: ignore[implicit-any-empty-container]
@@ -93,7 +95,8 @@ def _parse_lines(
     )
     _oevid = (
         _table[3 if _data_period == "1996-2011" else 5]
-        if int(TABLE_NO_RE.fullmatch(_table_no)[1]) > 4  # type: ignore[index]
+        # pyrefly: ignore[unsupported-operation]
+        if int(TABLE_NO_RE.fullmatch(_table_no)[1]) > 4
         else "Unrestricted on additional evidence"
     )
 
@@ -105,7 +108,8 @@ def _parse_lines(
                 *[int(_h.replace(",", "")) for _h in _g.split(" ")],
             )
             for _row in _table[-11:]
-            for _f, _g in [_FC_ROW_RE.fullmatch(_row).groups()]  # type: ignore[union-attr]
+            # pyrefly: ignore[missing-attribute]
+            for _f, _g in [_FC_ROW_RE.fullmatch(_row).groups()]
         ])
 
         # Test TOTAL
@@ -126,7 +130,8 @@ def _parse_lines(
                 *[int(_k.replace(",", "")) for _k in _ec.split("/")],
             )
             for _row in _table[-9:]
-            for _h, _v in [_HHI_ROW_RE.fullmatch(_row).groups()]  # type: ignore[union-attr]
+            # pyrefly: ignore[missing-attribute]
+            for _h, _v in [_HHI_ROW_RE.fullmatch(_row).groups()]
             for _d, _ec in zip(DELTA_HEADER_DICT.values(), _v.split(" "), strict=True)
         ])
         # Add column for total number of investigated mergers
@@ -159,7 +164,8 @@ def _parse_lines(
 
 def get_table_type(_table_no: str) -> str:
     """Get table type from table number."""
-    return TABLE_TYPES[(int(TABLE_NO_RE.fullmatch(_table_no)[1]) + 1) % 2]  # type: ignore[index]
+    # pyrefly: ignore[unsupported-operation]
+    return TABLE_TYPES[(int(TABLE_NO_RE.fullmatch(_table_no)[1]) + 1) % 2]
 
 
 def _download_invdata(_dl_path: Path = FID_WORK_DIR) -> tuple[str, ...]:

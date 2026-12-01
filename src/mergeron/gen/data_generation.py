@@ -200,7 +200,7 @@ class MarketSample:
     """number of draws to simulate"""
 
     seed_data: SeedSequenceData = field(
-        converter=Converter(_seed_data_conv, takes_self=True)  # type: ignore
+        converter=Converter(_seed_data_conv, takes_self=True)
     )
     """sequence of SeedSequences to ensure replicable data generation with
     appropriately independent random streams
@@ -456,7 +456,7 @@ class MarketSample:
 
 def _ll_setup(
     _market_sample: MarketSample, /
-) -> tuple[float, int, int | None, tuple[SeedSequenceData] | None]:
+) -> tuple[float, int, int | None, tuple[SeedSequenceData, ...] | None]:
     """Set up parallelized data generation."""
     _sample_size = _market_sample.sample_size
     _seed_data = _market_sample.seed_data
@@ -556,7 +556,7 @@ def _ll_setup(
             )
         )
 
-        return _shr_scale, _iter_count, _trunc_size, _rng_seed_data  # type: ignore[return-value]
+        return _shr_scale, _iter_count, _trunc_size, _rng_seed_data
 
 
 def _markets_sampler(

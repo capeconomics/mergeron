@@ -108,10 +108,7 @@ def enforcement_counts_observed(
     _table_type = TABLE_TYPES[1] if _stats_group == StatsGroup.FC else TABLE_TYPES[0]
 
     _table_no = table_no_lku(
-        _data_array_dict_sub,
-        _table_type,  # type: ignore[arg-type]
-        _table_industry_group,
-        _table_other_evidence,
+        _data_array_dict_sub, _table_type, _table_industry_group, _table_other_evidence
     )
 
     _data_array = _data_array_dict_sub[_table_no].data_array

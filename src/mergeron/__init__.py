@@ -51,7 +51,7 @@ created/reused.
 if not WORK_DIR.is_dir():
     WORK_DIR.mkdir(parents=False)
 
-DEFAULT_REC = float(os.getenv("MERGERON_DEFAULT_REC", "0.85"))
+DEFAULT_REC: float = float(os.getenv("MERGERON_DEFAULT_REC", "0.85"))
 """
 Default recapture rate.
 
