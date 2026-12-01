@@ -280,7 +280,8 @@ def _shr_dp_conv(_v: Sequence[float] | ArrayFloat | None, _i: ShareSpec) -> Arra
                     raise ValueError(
                         f"Unsupported distribution for market share generation, {_i.distribution!r}"
                     )
-    elif isinstance(_v, Sequence[float] | np.ndarray):
+    # pyrefly: ignore[implicit-any-type-argument]
+    elif isinstance(_v, Sequence | np.ndarray):
         retval = np.asarray(_v, float)
     else:
         raise ValueError(
