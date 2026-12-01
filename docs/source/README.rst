@@ -29,7 +29,6 @@ mergeron: Python for analyzing merger enforcement policy
     :alt: CI
     :target: https://github.com/capeconomics/mergeron/actions/workflows/packaging.yml
 
-
 |br|
 
 .. image:: https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json
