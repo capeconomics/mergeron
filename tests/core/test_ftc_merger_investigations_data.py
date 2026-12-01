@@ -6,9 +6,9 @@ import pytest
 from numpy.testing import assert_array_equal
 
 import mergeron.core.ftc_merger_investigations_data as fid
-from mergeron.core import INVData
+from mergeron.core import INVData, INVDATA_ARCHIVE_PATH
 
-invdata = fid.construct_data(fid.INVDATA_ARCHIVE_PATH)
+invdata = fid.construct_data(INVDATA_ARCHIVE_PATH)
 
 test_dict = {
     "1996-2003": {
