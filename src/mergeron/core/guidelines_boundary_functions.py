@@ -1,10 +1,12 @@
 """Helper functions for defining and analyzing boundaries for Guidelines standards."""
 
 import decimal
+from collections.abc import Sequence
 from types import ModuleType
 from typing import Literal
 from typing import Protocol
 from typing import TypedDict
+from typing import overload
 
 import matplotlib as mpl
 import matplotlib.axes as mpa
@@ -13,6 +15,7 @@ import matplotlib.patches as mpp
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mpt
 import numpy as np
+import numpy.typing as npt
 from matplotlib import figure
 from mpmath import mp
 from mpmath import mpf
@@ -21,6 +24,7 @@ from .. import DEFAULT_REC
 from .. import PKG_NAME
 from .. import ArrayDouble
 from .. import MPFloat
+from .. import MPMatrix
 from .. import __version__ as VERSION
 from . import GuidelinesBoundary
 
@@ -199,8 +203,7 @@ def hhi_post_contrib_boundary(
     """
     return combined_share_boundary(
         _hhi_bound.sqrt()
-        if isinstance(_hhi_bound, decimal.Decimal | mpf)
-        # pyrefly: ignore[no-matching-overload]
+        if isinstance(_hhi_bound, decimal.Decimal | MPFloat)
         else np.sqrt(_hhi_bound),
         dps=dps,
     )
@@ -677,9 +680,66 @@ def _diversion_share_boundary_intcpt(
     return float(_s_intcpt)
 
 
-def lerp[LerpT: (float, MPFloat, ArrayDouble)](
-    _x1: LerpT, _x2: LerpT, _r: float | MPFloat = 0.25, /
-) -> LerpT:
+@overload
+def lerp(_x: float, _y: float, _r: float, /) -> float:
+    pass
+
+
+@overload
+def lerp(_x: MPFloat, _y: MPFloat, _r: float | MPFloat, /) -> MPFloat:
+    pass
+
+
+@overload
+def lerp(
+    _x: npt.NDArray[np.floating | np.integer],
+    _y: npt.NDArray[np.floating | np.integer],
+    _r: float,
+    /,
+) -> npt.NDArray[np.float64]:
+    pass
+
+
+@overload
+def lerp(
+    _x: Sequence[float | int], _y: Sequence[float | int], _r: float, /
+) -> npt.NDArray[np.float64]:
+    pass
+
+
+@overload
+def lerp(
+    _x: Sequence[MPFloat], _y: Sequence[MPFloat], _r: float | MPFloat, /
+) -> npt.NDArray[np.object_]:
+    pass
+
+
+@overload
+def lerp(_x: MPMatrix, _y: MPMatrix, _r: float | mpf, /) -> MPMatrix:
+    pass
+
+
+def lerp(
+    _x1: float
+    | MPFloat
+    | Sequence[float | int | MPFloat]
+    | npt.NDArray[np.floating | np.integer]
+    | MPMatrix,
+    _x2: float
+    | MPFloat
+    | Sequence[float | int | MPFloat]
+    | npt.NDArray[np.floating | np.integer]
+    | MPMatrix,
+    _r: float | MPFloat = 0.25,
+    /,
+) -> (
+    float
+    | int
+    | MPFloat
+    | Sequence[float | int | MPFloat]
+    | npt.NDArray[np.floating | np.integer | np.object_]
+    | MPMatrix
+):
     R"""
     From the function of the same name in the C++ standard [#]_. Also, [#]_.
 
@@ -713,17 +773,35 @@ def lerp[LerpT: (float, MPFloat, ArrayDouble)](
 
 
     """
-    match _r:
-        case 0:
-            return _x1
-        case 1:
-            return _x2
-        case _:
-            if not 0 < _r < 1:
-                raise ValueError("Specified interpolation weight must lie in [0, 1].")
+    if _r == 0:
+        return _x1
+    elif _r == 1:
+        return _x2
+    else:
+        if not 0 < _r < 1:
+            raise ValueError("Specified interpolation weight must lie in [0, 1].")
 
-            # pyrefly: ignore[bad-return, unsupported-operation]
-            return _x1 + _r * (_x2 - _x1)
+        if isinstance(_x1, float | int) and isinstance(_x2, float | int):
+            _retval: float = _x1 + float(_r) * (_x2 - _x1)
+        elif isinstance(_x1, MPFloat) and isinstance(_x2, MPFloat):
+            # pyrefly: ignore[unsupported-operation]
+            _retval: MPFloat = _x1 + _r * (_x2 - _x1)
+        elif isinstance(_x1, MPMatrix) and isinstance(_x2, MPMatrix):
+            _x1_arr = np.asarray(_x1.tolist())
+            _x2_arr = np.asarray(_x2.tolist())
+            np.broadcast_shapes(*[_v.shape for _v in (_x1_arr, _x2_arr)])
+            _retval: MPMatrix = mp.matrix((_x1_arr + _r * (_x2_arr - _x1_arr)).tolist())
+        else:
+            if isinstance(_x1, MPMatrix) or isinstance(_x2, MPMatrix):
+                raise ValueError(
+                    "If one of the first two arguments is and mpmath matrix, so must be the other."
+                )
+            _x1_arr = np.asarray(_x1)
+            _x2_arr = np.asarray(_x2)
+            np.broadcast_shapes(*[_v.shape for _v in (_x1_arr, _x2_arr)])
+            _retval: np.ndarray = _x1_arr + _r * (_x2_arr - _x1_arr)
+
+        return _retval
 
 
 def round_cust(

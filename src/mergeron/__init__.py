@@ -246,7 +246,7 @@ class ArrayDouble(TypedNDArray):
 
     def __new__(
         cls,
-        _arr: Sequence[float | MPFloat | Sequence[float | MPFloat]]
+        _arr: Sequence[float | MPFloat | Sequence[float | int | MPFloat]]
         | MPMatrix
         | NDArray[np.floating]
         | NDArray[np.object_],
