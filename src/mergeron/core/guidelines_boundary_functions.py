@@ -1,11 +1,12 @@
 """Helper functions for defining and analyzing boundaries for Guidelines standards."""
 
 import decimal
+import sys
 from collections.abc import Sequence
 from types import ModuleType
 from typing import Literal
 from typing import Protocol
-from typing import TypedDict
+from typing import Required
 from typing import overload
 
 import matplotlib as mpl
@@ -20,6 +21,11 @@ from matplotlib import figure
 from mpmath import mp
 from mpmath import mpf
 
+if sys.version_info >= (3, 15):
+    from typing import TypedDict
+else:
+    from typing_extensions import TypedDict
+
 from .. import DEFAULT_REC
 from .. import PKG_NAME
 from .. import ArrayDouble
@@ -32,13 +38,13 @@ mp.dps = 32
 mp.trap_complex = True
 
 
-class DiversionShareBoundaryKeywords(TypedDict, total=False):
+class WeightedDiversionShareBoundaryKeywords(TypedDict, total=False, closed=True):
     """Keyword arguments for functions generating share ratio boundaries."""
 
-    recapture_form: Literal["fixed", "inside-out", "outside-in"]
-    dps: int
-    aggregator: Literal["arithmetic mean", "geometric mean", "distance", "max", "min"]
+    aggregator: Literal["arithmetic mean", "geometric mean", "distance"]
     weighting: Literal["own-share", "cross-product-share"] | None
+    recapture_form: Literal["fixed", "inside-out"]
+    dps: Required[int]
 
 
 def dh_area(_delta_bound: float | MPFloat = 0.01, /, *, dps: int = 9) -> float:
@@ -652,9 +658,9 @@ def _diversion_share_boundary_intcpt(
     _r_val: MPFloat,
     /,
     *,
-    recapture_form: Literal["inside-out", "fixed"],
     aggregator: Literal["arithmetic mean", "geometric mean", "distance"],
     weighting: Literal["cross-product-share", "own-share"] | None,
+    recapture_form: Literal["inside-out", "fixed"],
 ) -> float:
     match weighting:
         case "cross-product-share":

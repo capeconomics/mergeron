@@ -9,6 +9,7 @@ Guidelines standards.
 from __future__ import annotations
 
 import decimal
+from typing import TYPE_CHECKING
 from typing import Literal
 from typing import get_args
 
@@ -305,6 +306,12 @@ class DiversionBoundary:
     def _rsv(self, _: Attribute[RECForm | None], _v: RECForm | None, /) -> None:
         if _v is not None and not (isinstance(_v, RECForm)):
             raise ValueError(f"Invalid recapture specification, {_v!r}.")
+        if _v == RECForm.OUTIN:
+            raise NotImplementedError(
+                "Diversion-share boundary construction for :attr:`mergeron.RECForm.OUTIN` is not implemented. "
+                "Please use :attr:`mergeron.RECForm.INOUT` and specify the recapture rate of "
+                "the smaller merging-firm's product as :attr:`recapture_rate`."
+            )
 
     aggregator: UPPAggregator = field(
         kw_only=True,
@@ -343,62 +350,59 @@ class DiversionBoundary:
             self.diversion_ratio, r_bar=self.recapture_rate
         )
 
-        upp_agg_kwargs: gbfn.DiversionShareBoundaryKeywords = {"dps": self.precision}
+        upp_agg_kwargs: gbfn.WeightedDiversionShareBoundaryKeywords = {
+            "dps": self.precision
+        }
+
+        if self.recapture_form is None:
+            if self.aggregator != UPPAggregator.MAX:
+                object.__setattr__(self, "recapture_form", RECForm.INOUT)
+                upp_agg_kwargs["recapture_form"] = "inside-out"
+        else:
+            if TYPE_CHECKING:
+                assert self.recapture_form != RECForm.OUTIN
+            upp_agg_kwargs["recapture_form"] = self.recapture_form.value
 
         if self.aggregator == UPPAggregator.MAX:
-            print(
-                "NOTE: Recapture form has no effect when the aggregation method is "
-                ":attr:`mergeron.UPPAggregator.MAX`. Ignored here."
+            _boundary = gbfn.diversion_share_boundary_max(
+                _diversion_share, self.recapture_rate, dps=10
             )
-        elif self.recapture_form == RECForm.OUTIN:
-            raise NotImplementedError(
-                "Diversion-share boundary construction for :attr:`mergeron.RECForm.OUTIN` is not implemented. "
-                "Please use :attr:`mergeron.RECForm.INOUT` and specify the recapture rate of "
-                "the smaller merging-firm's product as :attr:`recapture_rate`."
+        elif self.aggregator == UPPAggregator.MIN:
+            _boundary = gbfn.diversion_share_boundary_min(
+                _diversion_share,
+                self.recapture_rate,
+                recapture_form=upp_agg_kwargs["recapture_form"],
+                dps=10,
             )
-        elif self.recapture_form is None:
-            object.__setattr__(self, "recapture_form", RECForm.INOUT)
-            # pyrefly: ignore[bad-assignment]
-            upp_agg_kwargs |= {"recapture_form": "inside-out"}
+        elif self.aggregator == UPPAggregator.AVG:
+            _boundary = gbfn.diversion_share_boundary_xact_avg(
+                _diversion_share,
+                self.recapture_rate,
+                recapture_form=upp_agg_kwargs["recapture_form"],
+                dps=upp_agg_kwargs["dps"],
+            )
         else:
-            # pyrefly: ignore[bad-assignment]
-            upp_agg_kwargs |= {"recapture_form": self.recapture_form.value}
+            upp_agg_fn = gbfn.diversion_share_boundary_wtd_avg
+            if self.aggregator.value.endswith("geometric mean"):
+                aggregator_ = "geometric mean"
+            elif self.aggregator.value.endswith("average"):
+                aggregator_ = "arithmetic mean"
+            else:
+                aggregator_ = "distance"
 
-        match self.aggregator:
-            case UPPAggregator.AVG:
-                upp_agg_fn = gbfn.diversion_share_boundary_xact_avg
-            case UPPAggregator.MAX:
-                upp_agg_fn = gbfn.diversion_share_boundary_max
-                upp_agg_kwargs |= {"dps": 10}
-            case UPPAggregator.MIN:
-                upp_agg_fn = gbfn.diversion_share_boundary_min
-                upp_agg_kwargs |= {"dps": 10}
-            case UPPAggregator.DIS:
-                upp_agg_fn = gbfn.diversion_share_boundary_wtd_avg
-                # pyrefly: ignore[bad-assignment]
-                upp_agg_kwargs |= {"aggregator": "distance", "weighting": None}
-            case _:
-                upp_agg_fn = gbfn.diversion_share_boundary_wtd_avg
+            if self.aggregator == UPPAggregator.DIS:
+                weighting_ = None
+            elif self.aggregator.value.startswith("cross-product-share"):
+                weighting_ = "cross-product-share"
+            else:
+                weighting_ = "own-share"
 
-                if self.aggregator.value.endswith("geometric mean"):
-                    aggregator_ = "geometric mean"
-                elif self.aggregator.value.endswith("average"):
-                    aggregator_ = "arithmetic mean"
-                else:
-                    aggregator_ = "distance"
+            upp_agg_kwargs["aggregator"] = aggregator_
+            upp_agg_kwargs["weighting"] = weighting_
 
-                if self.aggregator.value.startswith("cross-product-share"):
-                    weighting_ = "cross-product-share"
-                elif self.aggregator.value.startswith("own-share"):
-                    weighting_ = "own-share"
-                else:
-                    weighting_ = None
-
-                upp_agg_kwargs["aggregator"] = aggregator_
-                upp_agg_kwargs["weighting"] = weighting_
-
-        # pyrefly: ignore[bad-argument-type, open-unpacking, unexpected-keyword]
-        _boundary = upp_agg_fn(_diversion_share, self.recapture_rate, **upp_agg_kwargs)
+            _boundary = upp_agg_fn(
+                _diversion_share, self.recapture_rate, **upp_agg_kwargs
+            )
         object.__setattr__(self, "area", _boundary.area)
         object.__setattr__(self, "coordinates", _boundary.coordinates)
 
