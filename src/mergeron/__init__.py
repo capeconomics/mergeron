@@ -36,7 +36,7 @@ if TYPE_CHECKING:
 # Need the two-step re-export for sphinx/autoapi
 zipfile = zipfile_conditional
 
-__version__ = "2026.739945.2"
+__version__ = "2026.739945.3"
 
 PKG_NAME: str = Path(__file__).parent.name
 
